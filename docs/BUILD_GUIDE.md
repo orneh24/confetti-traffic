@@ -387,7 +387,7 @@ click it again to close. An overridden group shows a pencil mark and appears und
 the matrix headers.
 
 **Colour themes.** The menu at the right of each page's header picks one of
-five themes: Dark, Light, Monokai (military green),
+four themes: Dark, Light,
 Terminal green and Rainbow. **Shuffle**
 changes to a different theme every 5–10 minutes, with a confetti rain each time. On the dashboard it also picks a random layout each time. The choice is saved in your
 browser and shared by all three pages. Every theme has confetti in its
