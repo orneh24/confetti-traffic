@@ -8,13 +8,12 @@
 <link rel="stylesheet" href="/static/ctxmenu.css">
 <script>
 // Colour theme picker. The palettes are the :root[data-theme="NAME"] blocks
-// below; dark is the default and has no attribute. Same localStorage key on
+// below; Light is the default; dark has no attribute. Same localStorage key on
 // every hub page, so one choice covers all. Applied before first paint so a
 // saved choice doesn't flash dark on load.
 var THEMES = [
-    ['dark', 'Dark'],
     ['light', 'Light'],
-    ['terminal', 'Terminal green'],
+    ['dark', 'Dark'],
     ['rainbow', 'Rainbow'],
 ];
 // "Shuffle" is a mode, not a palette: it shows a random palette from THEMES
@@ -31,7 +30,8 @@ function themeKnown(name) {
     return false;
 }
 function applyTheme(name) {
-    if (!themeKnown(name) || name === 'dark') document.documentElement.removeAttribute('data-theme');
+    if (!themeKnown(name)) name = 'light';
+    if (name === 'dark') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', name);
 }
 function currentTheme() {
@@ -62,7 +62,7 @@ function shuffleStep(fromTimer) {
 try {
     var savedTheme = localStorage.getItem('confetti-theme');
     if (savedTheme === 'shuffle') { shuffling = true; shuffleStep(); }
-    else applyTheme(savedTheme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+    else applyTheme(savedTheme || 'light');
 } catch (e) {}
 function setTheme(name) {
     clearTimeout(shuffleTimer);
@@ -219,32 +219,6 @@ function confettiBlast(btn) {
     --blue:      #0969da;
     --cyan:      #0b7a75;
 }
-/* Terminal green — mostly one hue by design; red and amber stay distinct so failures still read */
-:root[data-theme="terminal"] {
-    --bg:        #050805;
-    --bg-card:   #0a120a;
-    --bg-hover:  #112011;
-    --bg-muted:  #112011;
-    --bg-code:   #020402;
-    --stripe:    #153015;
-    --border:    #1f4a1f;
-    --border-soft: #112011;
-    --badge-bg:  #0d2412;
-    --badge-border: #1f4a1f;
-    --text:      #33ff66;
-    --text-dim:  #22aa44;
-    --green:     #66ff99;
-    --green-bg:  #0d2b12;
-    --red:       #ff5f5f;
-    --red-bg:    #3a0f0f;
-    --yellow:    #ffcc33;
-    --yellow-bg: #332a0a;
-    --gray:      #1f4a1f;
-    --blue:      #00e676;
-    --cyan:      #7dffb0;
-}
-/* The bright --green is a text colour here; as a fill under the cells' white letters it was unreadable. */
-:root[data-theme="terminal"] .indicator.pass { background: #14803a; }
 /* Rainbow — pale lavender page, white boxes with bold dark borders, a navy header with a rainbow strip,
    a different colour on each table column header. The structure rules below skip Retro 95 and the CRT
    layouts, which bring their own colours. */
@@ -1836,12 +1810,12 @@ var LAYOUTS = [
     ['classic', 'Classic'],
     ['modern', 'Modern'],
     ['retro95', 'Retro 95', true],
-    ['msdos', 'MS-DOS', true],
+    ['msdos', 'Terminal', true],   // the MS-DOS layout; its key stays 'msdos'
 ];
 // MS-DOS has colour variants: the same layout, menu bar and keys, another palette (data-variant on :root).
 // Blue is the default and has no attribute. The picker is only shown while MS-DOS is on.
 var VARIANTS = [
-    ['blue', 'DOS Blue'],
+    ['blue', 'MS-DOS'],
     ['green', 'Neon Green'],
 ];
 var VARIANT_KEY = 'confetti-dos-variant';
