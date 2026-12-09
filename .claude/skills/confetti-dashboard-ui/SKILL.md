@@ -16,7 +16,7 @@ and footer buttons are inline in **all three** pages and must match.
 CSS (variable sets, Rainbow box selectors) is not compared.
 
 ## Layouts (dashboard.html only)
-Classic (no attribute), Modern, Retro 95, MS-DOS (with a blue and a Neon Green colour variant, `data-variant="green"`). Any new visual state
+Standard (no attribute), Modern (the Settings page's server-wide base look, `<html data-base-layout>`), Retro 95, MS-DOS (with a blue and a Neon Green colour variant, `data-variant="green"`). Any new visual state
 needs a look in each:
 - Retro 95 and MS-DOS bring their own colours (both MS-DOS variants share one block, palettes in `--crt-*`, plus a blue-only override block after it, `:not([data-variant="green"])`; the keyboard layer reads `--dos-*`); add overrides next to their
   `.indicator` / `.btn-small` rules. Retro 95 must stay after all theme rules.

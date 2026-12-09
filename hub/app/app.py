@@ -1266,6 +1266,43 @@ def config_page():
     return render_template("config.html")
 
 
+# The layout every browser starts with, Standard or Modern (Settings page). Retro 95 and Terminal are still a per-browser
+# choice in the dashboard's header and win over it. Reaches the page as <html data-base-layout> so the first paint is right.
+BASE_LAYOUT_KEY = "ui_base_layout"
+BASE_LAYOUTS = ("standard", "modern")
+
+
+def base_layout(db):
+    try:
+        v = get_setting(db, BASE_LAYOUT_KEY)
+    except Exception:
+        return "standard"          # a page must never break on this
+    return v if v in BASE_LAYOUTS else "standard"
+
+
+@app.context_processor
+def _base_layout():
+    return {"base_layout": base_layout(get_db())}
+
+
+@app.route("/api/settings/base-layout", methods=["GET"])
+def api_get_base_layout():
+    return jsonify({"layout": base_layout(get_db()), "choices": list(BASE_LAYOUTS)})
+
+
+@app.route("/api/settings/base-layout", methods=["PUT"])
+def api_put_base_layout():
+    """Body {"layout": "standard"|"modern"}; anything else is a 400 and changes nothing."""
+    data = request.get_json(force=True, silent=True)
+    v = data.get("layout") if isinstance(data, dict) else None
+    if v not in BASE_LAYOUTS:
+        return jsonify({"error": "layout must be one of: " + ", ".join(BASE_LAYOUTS)}), 400
+    db = get_db()
+    set_setting(db, BASE_LAYOUT_KEY, v)
+    db.commit()
+    return jsonify({"layout": v, "choices": list(BASE_LAYOUTS)})
+
+
 # The other Confetti projects: a header shortcut each (static/confetti-links.js). Only a link target in the browser,
 # the hub fetches one only for the syslog pull (syslog_pull.py), opt-in. This app keeps the other one, so there is no url_traffic here.
 LINK_KEYS = {"topo": "url_topo"}

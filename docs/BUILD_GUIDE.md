@@ -394,13 +394,13 @@ browser and shared by all three pages. Every theme has confetti in its
 header in its own colours, except Rainbow, which has a navy header with a rainbow strip.
 
 **Layouts.** On the dashboard, a second menu beside the theme picks the
-layout. **Classic** is the original. **Modern** adds a menu down the left
+layout. **Standard** is the original. **Modern** (chosen once on the Settings page, for every browser, not in this menu) adds a menu down the left
 side, summary tiles along the top (failing paths, tests passing, endpoints,
 path changes, hub state) and rounded panels in two columns; Test Detail opens
 on the right when you click a matrix cell. Modern uses whichever colour
 theme you pick. **Retro 95** turns every panel into a Windows 95 window on a
 teal desktop, with a taskbar and a Start menu (which also holds **Is it
-DNS..?**, **Make it rain!** and a way back to Classic). It has its own colours,
+DNS..?**, **Make it rain!** and a way back to Standard). It has its own colours,
 so the theme menu is greyed out while it's on. **MS-DOS** is a blue DOS screen
 (VT323 font, double-line boxes, a `C:\CONFETTI>` prompt), and a second dropdown (shown only in MS-DOS) switches it to **Neon Green**, a
 green terminal screen with scanlines. Both have their own colours; every test badge keeps

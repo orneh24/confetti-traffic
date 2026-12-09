@@ -45,10 +45,10 @@ and Rainbow (its own header, box borders and table headers). Add any theme the c
 touched.
 
 The dashboard (only) also has layouts: `setLayout('<name>')`, names in its
-`LAYOUTS` list (classic, modern, retro95, msdos), saved under `localStorage` key
+`LAYOUTS` list (classic = Standard, retro95, msdos; Modern is the Settings page's `PUT /api/settings/base-layout` `{"layout":"modern"}`, every browser: set it back to `standard` after), saved under `localStorage` key
 `confetti-layout`; MS-DOS also has `setVariant('blue'|'green')`, saved under `confetti-dos-variant` (read and restore it too). Same rule as the theme: read it first, put it back with
 `setLayout(...)` before you finish. After a dashboard change check every
-layout: Classic must show no `.side-nav`, `.kpi-row` or `.taskbar`; in Modern check the
+layout: Standard must show no `.side-nav`, `.kpi-row` or `.taskbar`; in Modern check the
 side menu, the summary tiles, and that Test Detail stays hidden until a
 matrix cell is clicked. Also check Modern below 1100 px wide (menu hidden,
 tiles in two columns, one column of panels). Retro 95 and MS-DOS (both variants) have their own colours (theme

@@ -676,9 +676,9 @@ hub/
                         variable set (--row-line, and --gray is a text grey there, not a fill).
                         Layouts are dashboard.html ONLY: a LAYOUTS list in a second head <script>
                         (kept out of the first, which R31 requires identical across pages), the
-                        choice on :root[data-layout=NAME] (Classic = no attribute), localStorage key
+                        choice on :root[data-layout=NAME] (Standard, key `classic`, = no attribute; the picker lists Standard, Retro 95 and Terminal, Modern is the Standard layout's server-wide look from Settings, constraint 26), localStorage key
                         confetti-layout, picker beside the theme picker. A layout is CSS plus a few
-                        elements only it shows (.side-nav, .kpi-row, hidden in Classic); same DOM,
+                        elements only it shows (.side-nav, .kpi-row, hidden in Standard); same DOM,
                         data and scripts in every layout. Modern follows the theme's colours; it
                         shows Test Detail only once a pair is selected (body.has-detail).
                         Retro 95 (retro95) brings its own colours (third LAYOUTS field = true,
@@ -902,3 +902,9 @@ These were live bugs that a review caught; each has a comment at the site.
     the viewer's own saved layout, so avoiding it meant that layout was never picked and the last one could repeat. Only the dashboard
     picks layouts, but every page picks themes, so `shuffleStep` (the same code in all four pages) keeps the last layout as `last`
     through picks made on the other pages. The same fix is in confetti-topo's `static/theme.js`. Checked by R46.
+26. **Modern is one server-wide setting, not a browser choice.** `settings` key `ui_base_layout` (`standard` default, or `modern`;
+    `GET|PUT /api/settings/base-layout`, anything else is a 400 and changes nothing) reaches the dashboard as `<html data-base-layout>`
+    (`app.base_layout`, a context processor). The layout picker lists Standard (key `classic`, renamed from Classic), Retro 95 and
+    Terminal: Standard shows the base look, the other two win per browser. `applyLayout` maps `classic` (and an old saved `modern`) to
+    the base and `layoutKey()` maps Modern back to `classic`, so `modern` is never saved as a browser choice or shuffled. The same
+    change is in confetti-topo (its constraint 62). Checked by R47.

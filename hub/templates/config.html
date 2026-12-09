@@ -453,6 +453,19 @@ td.sevcol { white-space: nowrap; }
 </header>
 
 <div class="cfg">
+    <h2>Look</h2>
+    <form id="look-form" onsubmit="saveBaseLayout(); return false;">
+        <div class="grid">
+            <label for="base-layout">Layout for every browser</label>
+            <select id="base-layout"><option value="standard">Standard</option><option value="modern">Modern</option></select>
+        </div>
+        <div class="hint">Standard is the top menu. Modern is a menu down the left side, summary tiles and rounded cards. It applies on the dashboard, to every browser that shows the Standard layout; Retro 95 and Terminal are still picked per browser in the dashboard's header and win over this. Default Standard.</div>
+        <button type="submit" class="btn-small">Save</button>
+        <span class="msg" id="look-msg"></span>
+    </form>
+</div>
+
+<div class="cfg">
     <h2>Other Confetti projects</h2>
     <form id="links-form" autocomplete="off" onsubmit="saveLinks(); return false;">
         <div class="grid">
@@ -538,6 +551,27 @@ td.sevcol { white-space: nowrap; }
 </script>
 <script src="/static/ctxmenu.js"></script>
 <script src="/static/confetti-links.js"></script>
+<script>
+(function() {
+    var sel = document.getElementById("base-layout"), msg = document.getElementById("look-msg");
+    function load() {
+        fetch("/api/settings/base-layout").then(function(r) { return r.json(); }).then(function(b) { sel.value = b.layout; });
+    }
+    window.saveBaseLayout = function() {
+        fetch("/api/settings/base-layout", {
+            method: "PUT", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({layout: sel.value})
+        }).then(function(r) {
+            return r.json().then(function(d) { return {ok: r.ok, d: d}; });
+        }).then(function(res) {
+            msg.className = "msg " + (res.ok ? "ok" : "err");
+            msg.textContent = res.ok ? "saved" : (res.d.error || "save failed");
+            load();
+        }).catch(function() { msg.className = "msg err"; msg.textContent = "save failed"; });
+    };
+    load();
+})();
+</script>
 <script>
 (function() {
     var form = document.getElementById("links-form");

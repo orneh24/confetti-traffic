@@ -1005,7 +1005,7 @@ function openPage(store, layouts) {
 }
 const expire = (store) => { now = JSON.parse(store[KEY]).until + 1; };
 function judge(name, seen, repeats) {
-  ['classic', 'modern', 'retro95', 'msdos'].forEach((l) => { if (!seen[l]) { bad.push(name + ': ' + l + ' is never picked'); } });
+  ['classic', 'retro95', 'msdos'].forEach((l) => { if (!seen[l]) { bad.push(name + ': ' + l + ' is never picked'); } });
   if (repeats) { bad.push(name + ': the same layout twice in a row, ' + repeats + ' times'); }
 }
 function run(name, own, step) {
@@ -1790,6 +1790,74 @@ def live_checks(base, db, tmp):
         need("urlopen(" not in src.replace("opener.open(", "") and "Authorization" in src, "the pull must use the no-redirect opener, with the token in a header", p)
         conn.close()
         return p
+
+    @check("R47", "the base layout is one server setting: Standard by default, Modern only from the Settings page, a bad value is a 400, the dashboard carries it, and the header layout list has no Modern")
+    def _():
+        sys.path.insert(0, os.path.join(tmp, "hub"))
+        os.environ.update(HUB_SYSLOG_ENABLED="false", HUB_DB_PATH=os.path.join(tmp, "r47.db"))
+        import app.app as A
+        A.config.DB_PATH = os.path.join(tmp, "r47.db")
+        A.init_db()
+        p = []
+        c = A.app.test_client()
+        url = "/api/settings/base-layout"
+        need(c.get(url).get_json()["layout"] == "standard", "the default base layout is not standard", p)
+        need('data-base-layout="standard"' in c.get("/").get_data(as_text=True), "the dashboard does not carry data-base-layout", p)
+        for bad in ({"layout": "classic"}, {"layout": "retro95"}, {"layout": ""}, {"layout": 1}, {}, [], "modern"):
+            need(c.put(url, json=bad).status_code == 400, "accepted %r" % (bad,), p)
+        need(c.get(url).get_json()["layout"] == "standard", "a refused value changed the setting", p)
+        need(c.put(url, json={"layout": "modern"}).status_code == 200, "modern was refused", p)
+        need('data-base-layout="modern"' in c.get("/").get_data(as_text=True), "the dashboard does not say modern after the setting", p)
+        c.put(url, json={"layout": "standard"})
+        need("/api/settings/base-layout" in read("hub/templates/config.html"), "the Settings page has no base layout control", p)
+        dash = read(DASH)
+        late = [x for x in re.findall(r"<script>(.*?)</script>", dash, re.S) if "function shuffleLayout" in x]
+        if len(late) != 1:
+            return p + ["dashboard.html: the layout script was not found"]
+        need("['modern'" not in late[0], "dashboard.html: Modern is back in the header layout list", p)
+        import shutil, subprocess
+        node = shutil.which("node")
+        if not node:
+            raise Skip("node not found: applyLayout was not run (the other parts passed)")
+        head = re.search(r"<head>.*?<script>\n(.*?)</script>", dash, re.S).group(1)
+        script = "const head = %s;\nconst late = %s;\n" % (json.dumps(head), json.dumps(late[0])) + r"""
+const vm = require('vm');
+const bad = [];
+function page(base, saved) {
+  const attrs = { 'data-base-layout': base };
+  const store = saved ? { 'confetti-layout': saved } : {};
+  const quiet = () => {};
+  const el = { getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = v; },
+               removeAttribute: (k) => { delete attrs[k]; } };
+  const ctx = { document: { documentElement: el, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+                            addEventListener: quiet, dispatchEvent: quiet, body: null, readyState: 'loading' },
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: quiet },
+    matchMedia: () => ({ matches: false, addEventListener: quiet }), setTimeout: quiet, clearTimeout: quiet, setInterval: quiet,
+    Event: function () {}, Date, Math, JSON, console, fetch: () => new Promise(quiet), addEventListener: quiet, location: {}, navigator: {} };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(head, ctx);
+  vm.runInContext(late, ctx);
+  return { shown: () => attrs['data-layout'] || 'standard', store, run: (x) => vm.runInContext(x, ctx) };
+}
+if (page('modern', null).shown() !== 'modern') bad.push('no saved layout with base modern must show modern');
+if (page('modern', 'classic').shown() !== 'modern') bad.push('Standard picked with base modern must show modern');
+if (page('modern', 'modern').shown() !== 'modern') bad.push('an old saved modern with base modern must show modern');
+if (page('standard', 'modern').shown() !== 'standard') bad.push('an old saved modern with base standard must show Standard');
+if (page('standard', null).shown() !== 'standard') bad.push('base standard must show Standard');
+if (page('modern', 'retro95').shown() !== 'retro95') bad.push('Retro 95 must win over base modern');
+if (page('modern', 'msdos').shown() !== 'msdos') bad.push('Terminal must win over base modern');
+const pg = page('modern', null);
+pg.run("setLayout('classic')");
+if (pg.store['confetti-layout'] !== 'classic') bad.push('Standard on a modern base must be saved as classic: ' + pg.store['confetti-layout']);
+console.log(JSON.stringify(bad));
+"""
+        with open(os.path.join(tmp, "r47.js"), "w", encoding="utf-8") as fh:
+            fh.write(script)
+        r = subprocess.run([node, os.path.join(tmp, "r47.js")], capture_output=True, text=True, timeout=60)
+        if r.returncode:
+            return p + ["the dashboard's layout script did not run: " + r.stderr.strip()[-300:]]
+        return p + json.loads(r.stdout.strip().splitlines()[-1])
 
 
 # ============================================================ run
