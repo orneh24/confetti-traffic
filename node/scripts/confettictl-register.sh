@@ -82,8 +82,17 @@ if [ -n "$_tracking" ]; then
     CLOCK_OFFSET="${CLOCK_OFFSET:-null}"
 fi
 
-PAYLOAD=$(printf '{"hostname":"%s","ip":"%s","subnet":"%s","group_name":"%s","build":"%s","managed":%s,"clock_synced":%s,"clock_offset_s":%s}' \
-    "$HOSTNAME" "$IP" "$SUBNET" "$GROUP_NAME" "$BUILD" "$MANAGED" "$CLOCK_SYNCED" "$CLOCK_OFFSET")
+# gateway: the first IPv4 default route, shown on confetti-topo's map. Only a dotted
+# quad is sent (it goes into JSON); anything else is null. Never stops registration.
+GATEWAY=null
+_gw=$(ip -4 route show default 2>/dev/null | awk 'NR==1 {for (i=1;i<NF;i++) if ($i=="via") {print $(i+1); exit}}')
+case "$_gw" in
+    ''|*[!0-9.]*) ;;
+    *.*.*.*) GATEWAY="\"$_gw\"" ;;
+esac
+
+PAYLOAD=$(printf '{"hostname":"%s","ip":"%s","subnet":"%s","group_name":"%s","build":"%s","managed":%s,"clock_synced":%s,"clock_offset_s":%s,"gateway":%s}' \
+    "$HOSTNAME" "$IP" "$SUBNET" "$GROUP_NAME" "$BUILD" "$MANAGED" "$CLOCK_SYNCED" "$CLOCK_OFFSET" "$GATEWAY")
 
 # -------------------------------------------------------------------
 # POST to hub with retry logic

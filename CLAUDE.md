@@ -16,8 +16,8 @@ configures.
 **Companion project: `../confetti-topo`** (separate repo — the topology map (LLDP, BGP and OSPF neighbors), plus
 inventory, IPAM, config templates, running-config backup and drift, syslog and alerting; it absorbed the former
 confetti-butler on 2026-11-21). It imports `GET /endpoints`
-(it reads `hostname`, `ip` and `group_name`; the group becomes the device's
-`site`, so a group set on the hub flows into it), its web UI copies this hub's
+(it reads `hostname`, `ip`, `subnet`, `gateway` and `group_name`; the group becomes the device's
+`site`, so a group set on the hub flows into it; `gateway` is drawn as the node's default route), its web UI copies this hub's
 look by hand (themes, layouts, the MS-DOS keyboard layer, `confettiBlast`, Shuffle, the right-click menu `ctxmenu.js`), and its syslog receiver
 is a port of ours. Keep `/endpoints` a bare array with those keys. The
 `confetti-interop-checker` agent (user level) checks both sides.
@@ -422,7 +422,10 @@ can push updates to them over SSH.
   room), yellow when it differs from `/node/release`. It also sends
   `clock_synced` and `clock_offset_s` from `chronyc -n tracking` (`null`
   when chronyc is missing), shown on the same line as "clock ok" or, in
-  yellow, unsynced / off by more than 1 s. A register change, so it reaches
+  yellow, unsynced / off by more than 1 s. It also sends `gateway` (the first
+  IPv4 default route from `ip -4 route show default`, `null` when none); the hub
+  keeps it only if it is a real IPv4 address and serves it on `/endpoints` for
+  confetti-topo's Default layer. A register change, so it reaches
   nodes only by push-update (constraint 13).
 - **Push-update.** Per-row button and "update all" on the dashboard queue
   jobs; one background thread (`hub/app/nodemgmt.py`) runs them one at a

@@ -17,16 +17,16 @@ The hub (`hub/app/app.py`) is the single source of truth for endpoints and resul
 
 ## Contract (do not break without reflashing nodes)
 
-`POST /register` — body must contain `hostname`, `ip` and `subnet`; `group_name` is optional (missing/null/blank becomes `Undefined`); `build`, `managed`, `clock_synced` and `clock_offset_s` are optional (older nodes omit them; a non-bool / non-number clock value is stored as null):
+`POST /register` — body must contain `hostname`, `ip` and `subnet`; `group_name` is optional (missing/null/blank becomes `Undefined`); `build`, `managed`, `clock_synced`, `clock_offset_s` and `gateway` are optional (older nodes omit them; a non-bool / non-number clock value, or a gateway that is not an IPv4 address, is stored as null):
 
 ```json
 {"hostname": "ct-site-a-xd2311", "ip": "10.1.1.50", "subnet": "10.1.1.0/24", "group_name": "site-a",
- "build": "9ecdcbe...", "managed": true, "clock_synced": true, "clock_offset_s": -0.0012}
+ "build": "9ecdcbe...", "managed": true, "clock_synced": true, "clock_offset_s": -0.0012, "gateway": "10.1.1.1"}
 ```
 
 Upsert keyed on `hostname`; `last_seen` is set server-side to UTC ISO-8601. Missing any required field → 400.
 
-`GET /endpoints` — bare array of `{hostname, ip, subnet, group_name, group_overridden, group_registered, last_seen, build, managed, update_state, update_msg, update_at, clock_synced, clock_offset_s}`, ordered by group then hostname. The management fields are extra keys only; never change the array shape. Nodes skip their own hostname when iterating. `?for=<hostname>` returns that node's peer list with mesh-rule exclusions applied (still a bare array; unknown or missing host = full list).
+`GET /endpoints` — bare array of `{hostname, ip, subnet, group_name, group_overridden, group_registered, last_seen, build, managed, update_state, update_msg, update_at, clock_synced, clock_offset_s, gateway}`, ordered by group then hostname. The management fields are extra keys only; never change the array shape. Nodes skip their own hostname when iterating. `?for=<hostname>` returns that node's peer list with mesh-rule exclusions applied (still a bare array; unknown or missing host = full list).
 
 `GET /mesh-rules` — `[{group_a, group_b, created}]`, pair stored sorted. `POST /mesh-rules` `{group_a, group_b}`: non-empty strings ≤ 64 chars, else 400; idempotent. `DELETE /mesh-rules?a=&b=` (query params, since a group label may contain `/`); 404 if absent. Rules exclude group pairs from the full mesh; see CLAUDE.md, Mesh rules.
 

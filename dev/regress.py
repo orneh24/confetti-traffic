@@ -1558,6 +1558,15 @@ def live_checks(base, db, tmp):
         if mine is not None:
             need({"hostname", "ip", "group_name"} <= set(mine),
                  "/endpoints row lost a key topo imports: has %s" % sorted(mine), p)
+        # gateway (confetti-topo draws it): a real IPv4 comes back, anything else is null
+        gw = {}
+        for sent in ("10.34.0.254", "not-an-ip", "10.34.0.999", 7, None):
+            http("POST", base + "/register", {"hostname": "rt34a", "ip": "10.34.0.1", "subnet": "10.34.0.0/24",
+                                              "group_name": "rt34", "gateway": sent})
+            rows = json.loads(http("GET", base + "/endpoints")[1])
+            gw[sent] = next(r for r in rows if r["hostname"] == "rt34a").get("gateway", "MISSING")
+        need(gw["10.34.0.254"] == "10.34.0.254", "a valid gateway was not returned: %r" % gw, p)
+        need(all(gw[k] is None for k in ("not-an-ip", "10.34.0.999", 7, None)), "a bad gateway was stored: %r" % gw, p)
         http("DELETE", base + "/endpoints/rt34a")
         return p
 

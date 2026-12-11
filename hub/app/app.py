@@ -1,5 +1,6 @@
 """Confetti Traffic hub — collects registrations and test results, serves dashboard."""
 
+import ipaddress
 import sqlite3
 import os
 import hashlib
@@ -203,7 +204,8 @@ def init_db():
             db.execute("ALTER TABLE endpoints ADD COLUMN {} TEXT".format(col))
     # The node's own chrony state, from register. Nullable like the above:
     # older nodes and nodes without chronyc send nothing.
-    for col, kind in (("clock_synced", "TEXT"), ("clock_offset_s", "REAL")):
+    # The node's first IPv4 default gateway, also from register (confetti-topo draws it).
+    for col, kind in (("clock_synced", "TEXT"), ("clock_offset_s", "REAL"), ("gateway", "TEXT")):
         if col not in ep_cols:
             db.execute("ALTER TABLE endpoints ADD COLUMN {} {}".format(col, kind))
     # The push queue lives in memory; anything it held died with the last
@@ -359,19 +361,27 @@ def register():
     offset = data.get("clock_offset_s")
     offset = float(offset) if isinstance(offset, (int, float)) and not isinstance(offset, bool) else None
 
+    # Gateway: a real IPv4 address or unknown (None); never stored as typed.
+    gateway = data.get("gateway")
+    try:
+        gateway = str(ipaddress.IPv4Address(gateway)) if isinstance(gateway, str) else None
+    except ValueError:
+        gateway = None
+
     now = sqlite_now()
     db = get_db()
     db.execute(
         """INSERT INTO endpoints (hostname, ip, subnet, group_name, last_seen, build, managed,
-                                  clock_synced, clock_offset_s)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  clock_synced, clock_offset_s, gateway)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(hostname) DO UPDATE SET
                ip=excluded.ip, subnet=excluded.subnet,
                group_name=excluded.group_name, last_seen=excluded.last_seen,
                build=excluded.build, managed=excluded.managed,
-               clock_synced=excluded.clock_synced, clock_offset_s=excluded.clock_offset_s""",
+               clock_synced=excluded.clock_synced, clock_offset_s=excluded.clock_offset_s,
+               gateway=excluded.gateway""",
         (data["hostname"], data["ip"], data["subnet"], data["group_name"], now, build, managed,
-         synced, offset),
+         synced, offset, gateway),
     )
     db.commit()
     return jsonify({"status": "ok", "hostname": data["hostname"], "last_seen": iso(now)})
@@ -421,7 +431,7 @@ def list_endpoints():
                   o.group_name IS NOT NULL AS group_overridden,
                   e.group_name AS group_registered, e.last_seen,
                   e.build, e.managed, e.update_state, e.update_msg, e.update_at,
-                  e.clock_synced, e.clock_offset_s
+                  e.clock_synced, e.clock_offset_s, e.gateway
            FROM endpoints e LEFT JOIN group_overrides o ON o.hostname = e.hostname
            ORDER BY COALESCE(o.group_name, e.group_name), e.hostname"""
     ).fetchall()
